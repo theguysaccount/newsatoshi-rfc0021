@@ -12,16 +12,24 @@ Newsatoshi's security model is simple: every consensus rule, every STARK constra
 
 ---
 
-## 2. Public Bug Bounty Treasury (Mainnet v2)
+## 2. Public Bug Bounty Treasury (Mainnet v2 — Live Funded & Verifiable)
 
 All bounty payouts come from real, fair-mined `LOVE` accumulated in the public Bug Bounty wallet (zero premine — funded purely by live Proof-of-Work mining and voluntary community contributions):
 
+- **Verified On-Chain Funded Balance:** **`2,500.00000000 LOVE`** (`26` shielded Mainnet v2 notes) + **`99.00000000 LOVE`** locked in an active L1 `PriorLock` Cryptographic Integrity Bond — confirmed in Bitcoin AuxPoW Block **`#978`** (`e5d15fecc70497d2fc58baf206c4d1acdf53e0c2983b15016a369e9babd5a243`)
 - **Mainnet v2 Shielded Mining / Bounty Address (`ns1...`):**  
   `ns1af734b0e0b0c1c6a54e206ba7a23f586daee77ede5e7c51b6ec6b133c51f572a99d8cb66`
+- **Funding `BatchSpend` STARK Transactions (Pure FIPS SHA-2/384 Quartic):**
+  - Tranche 1 (`K=16 BatchSpend`, `1,584 LOVE`, `809,910 bytes`): `161ab68ba6a4db3d12447521971550601ad61f2c77c1decddb39a80f460c452a`
+  - Tranche 2 (`K=10 BatchSpend`, `916 LOVE`, `759,759 bytes`): `35a9211a0a2bc2d4be61f003e76f1d083e6429246f5c2922081f262b70f6c525`
+- **Zero-Trust Public Proof of Reserve:**
+  - **1-Click Browser Verification (`99 LOVE` sample note):** https://newsatoshi.org/wallet/#show=nsnote1af734b0e0b0c1c6a54e206ba7a23f586daee77ede5e7c51b6ec6b133c51f572a0003164e02000000cb454418d85e65fd273331b4a11f2fa9ecdf8df2&main
+  - **Read-Only Selective-Audit Viewing Key (`nsvk1...`, zero spend capability):** https://newsatoshi.org/bounty/bounty-viewing-key.txt (decrypts all 26 incoming `nsd1...` envelopes from `https://newsatoshi.org/mainnet/api/envelopes?from=977` to sum `2,500.00000000 LOVE`)
+  - **Active L1 `PriorLock` Integrity Bond (`99 LOVE`, `50%` automatic L1 challenger bounty + `50%` burn on disconfirmation):** `90cb0c4e2369fd13243961df144a609189b0674d0daa21425d47ef37927c0f89` (`tx b886c27db70830d9a12da90f7be78e34f32520872b30ed17b52e43fc37b5ba84`, live API: `https://newsatoshi.org/mainnet/api/prior?id=90cb0c4e2369fd13243961df144a609189b0674d0daa21425d47ef37927c0f89`)
 - **Mine Directly to Support the Bounty Treasury (0% Fee Solo Pool):**  
   `stratum+tcp://pool.newsatoshi.org:3333`  
   Worker username: `ns1af734b0e0b0c1c6a54e206ba7a23f586daee77ede5e7c51b6ec6b133c51f572a99d8cb66.bounty`
-- **Live On-Chain Status & Balance:** Funded directly by live Mainnet v2 blocks mined to the address above; payout awards scale up to the verified available treasury balance and are disbursed transparently via shielded Mainnet v2 transactions (with optional public payment proof).
+- **Live On-Chain Status & Balance:** Funded directly by live Mainnet v2 blocks and fair-mined transfers; payout awards scale up to the verified available treasury balance and are disbursed transparently via shielded Mainnet v2 transactions (with optional public payment proof).
 
 ---
 
