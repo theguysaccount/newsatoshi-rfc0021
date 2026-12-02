@@ -1,0 +1,167 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{gray!6},
+  rulecolor=\color{gray!35}
+}
+
+\title{\textbf{9,349 Lines of Stock Lean~4: Symbolically Extracting and Formally Verifying a Live Rust Pure-SHA-2 Winterfell STARK Shielded Spend Circuit}}
+\author{
+  Jackson Jesionowski \\
+  \small Newsatoshi Contributors \\
+  \small \texttt{contributors@newsatoshi.org} \quad $\cdot$ \quad \texttt{https://newsatoshi.org}
+}
+\date{December 2, 2026 \quad (Protocol Release \texttt{v1.2.5}, Commit \texttt{cae426e})}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Under-constrained arithmetic intermediate representations (AIRs) in shielded cryptocurrency circuits pose an existential soundness risk: a single missing booleanity, range, or boundary constraint can permit undetectable inflation inside a private pool. Conventional audits mitigate this risk by hand-transcribing constraints into a theorem prover or SMT script, leaving an unverified semantic gap between the mechanized model and the executing prover/verifier code.
+
+We present a zero-transcription formal verification pipeline for Newsatoshi (\texttt{v1.2.5}), a Bitcoin merge-mined (AuxPoW), mandatory-shielded, post-quantum Layer-1 payment protocol whose spend proofs rely exclusively on NIST FIPS~180-4 SHA-256/SHA-384 and NIST FIPS~205 SLH-DSA over the Goldilocks prime field $P = 2^{64} - 2^{32} + 1$ with quartic extension $\mathbb{F}_{p^4} = \mathbb{F}_p[x]/(x^4 - 7)$ and masked quotient segments (Hab\"ock--Al~Kindi, ePrint~2024/1037). By executing the live compiling Rust transition evaluator (\texttt{spend::eval\_constraints}), periodic selector generator (\texttt{spend::periodic\_table}), boundary assertion builder (\texttt{spend::assertion\_cells}), and multi-spend batching module (\texttt{batch\_spend::*}) over a symbolic sparse-polynomial field element, our extractor deterministically emits two self-contained, zero-\texttt{sorry}, zero-Mathlib, zero-\texttt{native\_decide} Lean~4.36.0 proof files totaling 9,812 lines: \texttt{SpendBalance.lean} (463 lines) and \texttt{SpendCircuitFull.lean} (9,349 lines).
+
+Inside Lean~4's trusted kernel alone---with all 37 \texttt{\#print axioms} checks strictly within \texttt{[propext, Classical.choice, Quot.sound]}---we prove: (i)~polynomial identity of all 249 extracted Rust transition constraints (2,950 monomials) to an independent FIPS~180-4 SHA-256 AIR specification; (ii)~cell-for-cell equivalence of all $8{,}192 \times 14 = 114{,}688$ periodic selector entries and all four real/dummy boundary assertion tables; (iii)~self-contained Pocklington primality of $P$ and all seven modular no-wrap and unreduced-word lemmas (eliminating Z3/SMT trust); (iv)~bidirectional soundness, completeness, and concrete Rust-verified non-vacuity of the $8{,}192 \times 247$ single-spend AIR with respect to the semantic shielded-spend relation \texttt{ValidSpendWitness}; and (v)~vertical tiling soundness, completeness, inter-spend boundary isolation, and concrete $K=2$ non-vacuity for multi-spend \texttt{BatchSpend} across all $K \in \{2,\dots,16\}$ (up to $131{,}072 \times 247$ rows). On Apple Silicon, live Rust re-extraction produces a 0-byte diff against the committed proofs and stock \texttt{lean~4.36.0} checks all 9,812 lines in 141.86~seconds. We explicitly document our Trusted Computing Base (TCB) boundaries, proof-size trade-offs ($\approx 603$\,KB single spend; $\approx 49$\,KB/spend at $K=16$), and open external-audit gates.
+\end{abstract}
+
+\section{Introduction}
+Zero-knowledge shielded payment systems face two compounding assurance challenges: \emph{cryptographic conservatism} against future quantum adversaries and \emph{implementation soundness} against subtle algebraic under-constraints. Elliptic-curve SNARK pools (such as Zcash Sapling and Orchard) achieve compact proofs ($\approx 5$\,KB), but their curve-based commitments and opening arguments are vulnerable to Shor's algorithm; meanwhile, newer post-quantum STARK systems frequently introduce custom arithmetization-oriented hashes (Poseidon, Rescue, Tip5) whose cryptanalytic maturity is years rather than decades old.
+
+Newsatoshi (\texttt{newsatoshi-rfc0021}, Mainnet~v2 \texttt{v1.2.5}) adopts an intentionally conservative cryptographic baseline: every Layer-1 spend proof is a transparent Winterfell~0.13.1 STARK whose in-circuit commitments, 32-level note Merkle tree, and nullifiers use standard NIST FIPS~180-4 SHA-256 compression, whose FRI/Merkle oracle uses SHA-384, and whose transaction signatures use NIST FIPS~205 \texttt{SLH-DSA-SHA2-128s}. No elliptic curves, pairings, trusted setups, or arithmetization-oriented hashes appear in L1 consensus.
+
+This conservatism makes the in-circuit AIR substantially larger---249 transition constraints across 247 trace columns and 8,192 rows per 2-in/2-out spend---which increases the risk of human transcription errors if formal verification is written separately from the Rust circuit. This note reports an end-to-end symbolic extraction and pure-kernel Lean~4.36.0 mechanization that eliminates manual constraint transcription and verifies both single-spend and vertically tiled $K \in 2..16$ \texttt{BatchSpend} equivalence directly from live compiling Rust.
+
+\section{Spend Circuit Architecture and Soundness Parameters}
+Each single shielded spend proves knowledge of up to two input notes and two output notes over a depth-32 SHA-256 commitment tree (with explicit boolean flags \texttt{dummy0}, \texttt{dummy1} for unused inputs). Table~\ref{tab:params} summarizes the production \texttt{MAIN\_V2} consensus parameters and measured Apple Silicon CPU timings.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Parameter} & \textbf{Production Value (\texttt{MAIN\_V2}, \texttt{v1.2.5})} \\
+\midrule
+Base / Extension Field & Goldilocks $P = 2^{64} - 2^{32} + 1$, Quartic $\mathbb{F}_{p^4} = \mathbb{F}_p[x]/(x^4 - 7)$ \\
+In-Circuit Primitive & NIST FIPS~180-4 SHA-256 compression (128-block layout; 73 active blocks) \\
+FRI / Merkle Hash & SHA-384 (blowup $8$, queries $152$, grinding $20$ bits) \\
+Zero-Knowledge Patch & Masked quotient segments (Hab\"ock--Al~Kindi, ePrint~2024/1037) in vendored Winterfell~0.13.1 \\
+Single-Spend Trace ($K=1$) & $8{,}192 \times 247$ cells; $249$ transition constraints ($2{,}950$ monomials); $14$ periodic cols \\
+\texttt{BatchSpend} Trace ($K \in 2..16$) & Vertical tiling: $16{,}384$ ($K\le 3$), $32{,}768$ ($K\le 7$), $65{,}536$ ($K\le 14$), $131{,}072$ ($K\le 16$) \\
+Classical / QROM Soundness & $192$-bit FRI LDR ($\approx 128$-bit overall); CMS19 QROM $104/102/101/100$ bits ($K=1/4/8/16$) \\
+Measured Proof Size (CPU) & $K=1$: $\approx 603$\,KB; $K=4$: $\approx 695$\,KB ($174$\,KB/spend); $K=8$: $\approx 741$\,KB ($93$\,KB/spend); $K=16$: $\approx 790$\,KB ($49$\,KB/spend) \\
+Measured Prove / Verify & $K=1$: $0.30$\,s / $25$\,ms; $K=4$: $0.68$\,s / $26$\,ms; $K=8$: $1.28$\,s / $38$\,ms; $K=16$: $3.0$\,s / $70$\,ms \\
+\bottomrule
+\end{tabular}
+\caption{Production \texttt{MAIN\_V2} pure-SHA-2 STARK parameters and measured Apple Silicon timings.}
+\label{tab:params}
+\end{table}
+
+\section{Zero-Transcription Symbolic Extraction Pipeline}
+Rather than manually translating Rust expressions into Lean~4, \texttt{node/examples/extract\_lean\_circuit.rs} instantiates the exact generic Rust function \texttt{newsatoshi::spend::eval\_constraints} (the identical function invoked by the prover, verifier, and Jacobian soundness scan) with a custom symbolic field type \texttt{Sym} backed by a canonical sparse multivariate polynomial arena \texttt{BTreeMap<Vec<u16>, Felt>}.
+
+During extraction, the binary:
+\begin{enumerate}
+  \item Evaluates \texttt{spend::eval\_constraints} symbolically to capture all 249 transition polynomials ($2{,}950$ exact Goldilocks monomials) over current-row columns $0..246$, next-row columns $247..493$, and periodic columns $494..507$.
+  \item Cross-checks every extracted sparse polynomial against numeric \texttt{spend::eval\_constraints} at 20 independent random Goldilocks points prior to code emission.
+  \item Invokes live \texttt{spend::periodic\_table()} to emit the full run-length-encoded $8{,}192 \times 14 = 114{,}688$-cell selector table, and invokes \texttt{spend::assertion\_cells} across all four \texttt{(dummy0, dummy1)} Boolean modes.
+  \item Cross-checks live \texttt{batch\_spend::\{batch\_rows, periodic\_table\_batch, assertion\_cells\_batch\}} across all 15 batch sizes $K \in \{2,\dots,16\}$ plus live \texttt{batch\_spend::build\_batch\_trace} at $K=2$.
+  \item Generates a real non-dummy 2-in/2-out witness, confirms it passes live Rust \texttt{spend::check\_trace}, and embeds it as a concrete non-vacuity certificate.
+\end{enumerate}
+
+The companion extractor \texttt{extract\_lean\_spend.rs} emits \texttt{SpendBalance.lean} (463 lines) covering ledger-level solvency and conservation invariants. Re-running both extractors against commit \texttt{cae426e} yields a \textbf{0-byte \texttt{diff}} against the committed Lean~4 files.
+
+\section{Mechanized Kernel Proofs in Stock Lean~4.36.0}
+Both files compile directly under stock \texttt{lean~4.36.0} with \textbf{zero Mathlib}, \textbf{zero \texttt{sorry}}, \textbf{zero \texttt{admit}}, \textbf{zero \texttt{native\_decide}}, and \textbf{zero external SMT/Z3 solvers}.
+
+\begin{theorem}[Exact Polynomial Identity, \texttt{all\_249\_constraints\_match\_fips180\_4\_spec}]
+For every constraint index $i \in \{0,\dots,248\}$, the sparse polynomial \texttt{rustCon i} extracted from live Rust \texttt{spend::eval\_constraints} is identically equal modulo $P = 2^{64}-2^{32}+1$ to the independently constructed NIST FIPS~180-4 SHA-256 + Merkle + Nullifier + Balance AIR specification (discharged inside Lean~4's kernel via 16 bucketed \texttt{by decide} lemmas).
+\end{theorem}
+
+\begin{theorem}[Primality and Modular No-Wrap Lifting]
+\texttt{goldilocks\_is\_prime} proves via a self-contained Pocklington certificate that $P = 2^{64} - 2^{32} + 1$ is prime, establishing \texttt{goldilocks\_boolean\_sound} ($x(x-1) \equiv 0 \pmod{P} \implies x \in \{0,1\}$). Seven kernel-checked arithmetic lemmas (\texttt{round\_word\_mod32\_sound}, \texttt{digest\_word\_mod32\_even\_unreduced}, \texttt{w0\_unreduced\_harmless\_mod32}, etc.) discharge every integer no-wrap and unreduced digest-word ($a_{64}, e_{64}, W_0$) obligation natively inside Lean~4, removing Z3 from the TCB.
+\end{theorem}
+
+\begin{theorem}[Extracted Single-Spend Bidirectional Equivalence, \texttt{extracted\_rust\_air\_iff\_valid\_spend\_witness}]
+For every public spend statement $\pi = (\text{root}, \text{nf}_0, \text{nf}_1, \text{cm}^{\text{out}}_0, \text{cm}^{\text{out}}_1, v_{\text{bal}}, d_0, d_1)$ with $|v_{\text{bal}}| < 2^{62}$, there exists a raw $8{,}192 \times 247$ Goldilocks trace $T$ satisfying all 249 extracted Rust transition constraints under the extracted $114{,}688$-cell periodic table (\texttt{periodicVal\_eq\_extracted\_all\_114688}) and all extracted boundary assertions (\texttt{extracted\_assertions\_iff\_raw\_boundary}) \emph{if and only if} there exists a semantic witness $w \in \texttt{ValidSpendWitness}(\pi)$ certifying secret-key ownership, SHA-256 note commitments, 32-level Merkle membership under $\text{root}$ for non-dummy inputs, deterministic nullifiers, $< 2^{60}$ note ranges, and exact integer balance conservation $v_{\text{in},0} + v_{\text{in},1} - v_{\text{out},0} - v_{\text{out},1} = v_{\text{bal}}$. Moreover, \texttt{extracted\_rust\_air\_non\_vacuous} exhibits a concrete non-dummy satisfying trace.
+\end{theorem}
+
+\begin{theorem}[Multi-Spend \texttt{BatchSpend} Vertical Tiling Equivalence, \texttt{batch\_spend\_rust\_air\_iff\_valid\_witnesses}]
+For every $K \in \{2,\dots,16\}$ and vector of public statements $\vec{\pi} : \mathrm{Fin}\,K \to \texttt{SpendPublicStmt}$, a single vertically tiled $\texttt{batchRows}(K) \times 247$ trace satisfies all 249 live Rust transition polynomials and shifted boundary assertions \emph{if and only if} every sub-spend $s \in \mathrm{Fin}\,K$ admits a valid semantic witness $\texttt{ValidSpendWitness}(\vec{\pi}_s)$. Inter-spend boundary isolation is proved at row $4{,}671$ (\texttt{evalPoly\_rustCon\_indep\_of\_next\_at\_4671}), ensuring zero state leakage between adjacent sub-spends, and \texttt{batch\_spend\_k2\_non\_vacuous} certifies a concrete $16{,}384 \times 247$ $K=2$ trace.
+\end{theorem}
+
+In addition, \texttt{SpendBalance.lean} proves 10 ledger-level theorems including \texttt{block\_solvency\_preserved} ($\text{pool} + \text{locked} + \text{burned} = \text{issued}$), \texttt{rfc0022\_channel\_exact\_conservation}, \texttt{batch\_spend\_prover\_fee\_conservation} (ensuring miner revenue monotonicity $\text{sub} + \text{miner\_fee} \ge \text{sub}$), and FlyClient/Utreexo uniqueness lemmas.
+
+\section{Trusted Computing Base, Honest Trade-Offs, and Peer Context}
+Rigorous verification requires stating precisely what is \emph{not} proved inside Lean~4's kernel. Table~\ref{tab:tcb} delineates the verified frontier versus the remaining TCB.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}p{0.46\textwidth}p{0.48\textwidth}@{}}
+\toprule
+\textbf{Kernel-Checked Inside Lean~4.36.0} & \textbf{Outside Lean~4 Kernel (Remaining TCB / Open Gates)} \\
+\midrule
+All 249 Rust AIR transition polynomials ($2{,}950$ terms) vs.\ FIPS~180-4 SHA-256 spec & Rust compiler (\texttt{rustc}) and symbolic extractor harness (\texttt{extract\_lean\_circuit.rs}, cross-checked at 20 random points) \\
+All $114{,}688$ periodic selector cells \& all 4 real/dummy boundary assertion tables & Vendored Winterfell~0.13.1 Rust FRI/FFT prover/verifier \& 31 marked masking/quartic patch sites (Hab\"ock--Al~Kindi ePrint~2024/1037) \\
+Goldilocks primality, 64-round SHA-256 induction, 32-level Merkle path, $<2^{60}$ ranges, integer conservation & Random-oracle soundness of SHA-384 FRI (CMS19 QROM) and collision resistance of SHA-256 / FIPS~205 SLH-DSA \\
+Single-spend \& $K\in 2..16$ \texttt{BatchSpend} bidirectional equivalence + concrete non-vacuity & Node P2P/consensus glue (\texttt{state.rs}, \texttt{node.rs}), cross-checked by 46 unit + 15 integration/fuzz suites and zero-Rust \texttt{verifier-ts} \\
+Ledger solvency \& \texttt{prover\_fee} conservation (\texttt{SpendBalance.lean}) & \textbf{External Human Audits:} 0 / 2 independent audit reports completed to date (active public bug bounty) \\
+\bottomrule
+\end{tabular}
+\caption{Exact Trusted Computing Base (TCB) boundary for Newsatoshi \texttt{v1.2.5}.}
+\label{tab:tcb}
+\end{table}
+
+\paragraph{Honest Comparison to Peer Systems.}
+Zcash Orchard achieves $\approx 5$\,KB proofs with years of external security review, but relies on elliptic curves (Pallas/Vesta). Neptune Cash (Triton VM) ships $\approx 30$\,KB post-quantum STARK proofs with CPU chain recursion, using the newer arithmetization-oriented hash Tip5. Newsatoshi intentionally trades larger current proof sizes ($\approx 603$\,KB unbatched; $\approx 49$\,KB/spend at $K=16$) for pure 25-year-old NIST SHA-2/384 conservatism, Bitcoin AuxPoW merge-mining, and full kernel-checked Lean~4 AIR extraction until compact pure-hash proofs (WHIR/Binius) activate via reserved BIP-9 signaling bit~5. Note also that delegated multi-user batching reveals spend witnesses to the batch prover, whereas self-batching preserves full privacy.
+
+\section{Independent Reproducibility (3 Commands, $\approx 2.5$ Minutes)}
+Any researcher with Rust and stock Lean~4.36.0 (no Mathlib installation required) can independently verify zero-byte Rust-to-Lean extraction fidelity and all 37 \texttt{\#print axioms} checks:
+
+\begin{lstlisting}[language=bash]
+git clone https://github.com/theguysaccount/newsatoshi-rfc0021.git
+cd newsatoshi-rfc0021
+./scripts/verify-independent.sh
+\end{lstlisting}
+
+Measured on Apple Silicon (\texttt{arm64-apple-darwin24.6.0}, \texttt{Lean 4.36.0} release commit \texttt{611c117b}):
+\begin{itemize}
+  \item \texttt{SpendBalance.lean} (463 lines, SHA-256 \texttt{4159a415e914b51d\dots 27f34af}): \textbf{2.51\,s}, 0-byte diff vs.\ live Rust extraction, 10/10 axiom checks in core axioms.
+  \item \texttt{SpendCircuitFull.lean} (9,349 lines, SHA-256 \texttt{9488c5a691bed04d\dots 545532b}): \textbf{139.34\,s}, 0-byte diff vs.\ live Rust extraction, 27/27 axiom checks in core axioms (\texttt{0 sorry}, \texttt{0 warnings}, \texttt{0 native\_decide}).
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{fips180} NIST, \emph{Secure Hash Standard (SHS)}, FIPS PUB 180-4, 2015.
+\bibitem{fips205} NIST, \emph{Stateless Hash-Based Digital Signature Standard (SLH-DSA)}, FIPS PUB 205, 2024.
+\bibitem{habock2024} U.~Hab\"ock and Al~Kindi, \emph{A Note on Adding Zero-Knowledge to STARKs}, IACR Cryptology ePrint Archive, Paper 2024/1037, 2024.
+\bibitem{cms19} A.~Chiesa, P.~Manohar, and N.~Spooner, \emph{Succinct Arguments in the Quantum Random Oracle Model}, TCC 2019.
+\bibitem{winterfell} Facebook / Polygon Miden, \emph{Winterfell STARK Prover and Verifier (v0.13.1)}, GitHub repository.
+\bibitem{lean4} L.~de~Moura and S.~Ullrich, \emph{The Lean 4 Theorem Prover and Programming Language}, CADE-28, 2021.
+\bibitem{orchard} D.~Hopwood, S.~Bowe, T.~Hornby, and N.~Wilcox, \emph{Zcash Protocol Specification (Orchard)}, Electric Coin Company.
+\bibitem{neptune} A.~Szepieniec et al., \emph{Neptune Cash and Triton VM}, \texttt{neptune.cash}.
+\end{thebibliography}
+
+\end{document}
