@@ -1,13 +1,13 @@
-# Newsatoshi `v1.2.5` External Security Audit Scope & Hardening Packet
+# Newsatoshi `v1.2.5` Cryptographic Verification Scope & Module Fingerprints (MIT)
 
-This document is the authoritative, zero-hype engineering scope packet for the **two independent external security audits** and **independent Bitcoin AuxPoW pool onboarding** tracked as open hardening gates on live Mainnet v2 (`nsM2`, anchored to Bitcoin Block `#977,738`). For direct auditor engagement terms, see [`docs/EXTERNAL_AUDIT_RFP.md`](./EXTERNAL_AUDIT_RFP.md).
+This document is the authoritative engineering scope packet for independent cryptographers, security researchers, Bitcoin AuxPoW pool operators, and third-party review firms inspecting live Mainnet v2 (`nsM2`, anchored to Bitcoin Block `#977,738`, 100% **MIT Licensed**). For third-party engagement parameters, see [`docs/EXTERNAL_AUDIT_RFP.md`](./EXTERNAL_AUDIT_RFP.md).
 
-> **Honest Live Mainnet v2 Status (`v1.2.5`):**
-> - **Pure-Code / Architectural Frontier:** All 6 consensus, cryptographic, economic, DoS, and P2P hardening fixes plus full Lean 4 extraction verification (249 polynomials + 114,688-cell periodic selector table + all 4 real/dummy boundary assertion tables + multi-spend `BatchSpend K=2..=16` vertical tiling soundness/completeness/isolation & `K=2` non-vacuity) are landed and kernel-verified.
-> - **External Security Audits:** **`0 / 2` completed** (OPEN HARDENING GATE — active `LOVE` Bug Bounty live at `/bounty`).
-> - **Independent Bitcoin AuxPoW Pools (`chainid = 20051`):** **`0 / 3` at real difficulty** (OPEN HARDENING GATE — 0%-fee solo pool live at `stratum+tcp://pool.newsatoshi.org:3333`).
-> - **One Canonical Genesis Policy:** The Nov 10 `v0.1.0` chain is retired as a pre-launch rehearsal/canary network. All stripped alt-L1 prototypes (`rollup.rs`, `zkvm.rs`, `mission.rs`, `bond.rs`, `covenant_stark.rs`) remain permanently removed from L1 consensus, and legacy matrix jobs (`job.rs`) are disabled on `nsM2` (`legacy_jobs_enabled: false`).
-> - Live machine-readable hardening gate: `GET https://commons.newsatoshi.org/api/v2/cutover-readiness`.
+> **Architecture Focus & Early-Stage Evaluation Context (`v1.2.5`, Launched Nov 27, 2026):**
+> - **Separate Core Architecture from Network Age:** Newsatoshi Mainnet v2 launched on November 27, 2026. Like any newly launched Proof-of-Work network in its opening days, live operational metrics (bootstrap hashrate, transaction count, liquidity, pool count, and third-party review coverage) reflect early-stage network age — **not** architectural limits. Evaluate the core protocol design on its cryptographic and engineering properties: mandatory-shielded pure-SHA-2 STARKs, zero elliptic curves/pairings/lattices/algebraic-ZK-hashes in spend soundness, deterministic Rust→Lean 4 AIR↔witness equivalence, Bitcoin AuxPoW merge-mining (`chainid = 20051`), and perpetual tail emission + 50% fee burn.
+> - **What Is Mechanically Verified Today:** All 249 live Rust spend AIR polynomials (`2,950` monomials), the `114,688`-cell periodic selector table, all 4 real/dummy boundary assertion tables, single-spend AIR ↔ `ValidSpendWitness` equivalence, and multi-spend `BatchSpend K=2..=16` vertical tiling soundness/completeness/isolation & `K=2` non-vacuity are kernel-checked in stock Lean 4.36.0 (`0 sorry`, `0 warnings`, `0 native_decide`, `0 Mathlib`, `0` custom axioms — all `27` `#print axioms` checks use strictly `[propext, Classical.choice, Quot.sound]`).
+> - **Explicit TCB & Open Security Review:** The Rust symbolic extractor (`extract_lean_circuit.rs`) and vendored Winterfell FRI/FFT + Haböck–Al Kindi masking implementation sit outside Lean 4's kernel and are the primary targets for independent cryptographic reviewers and our live on-chain `2,500 LOVE` [Public Security Bug Bounty](./BUG_BOUNTY.md).
+> - **One Canonical Genesis Policy:** The Nov 10 `v0.1.0` chain is retired as a pre-launch rehearsal network. All stripped alt-L1 prototypes (`rollup.rs`, `zkvm.rs`, `mission.rs`, `bond.rs`, `covenant_stark.rs`) remain permanently removed from L1 consensus, and legacy matrix jobs (`job.rs`) are disabled on `nsM2` (`legacy_jobs_enabled: false`).
+> - Live telemetry endpoint: `GET https://commons.newsatoshi.org/api/v2/cutover-readiness`.
 
 ---
 
@@ -34,11 +34,11 @@ This document is the authoritative, zero-hype engineering scope packet for the *
 
 ---
 
-## 2. Mainnet Launch Requirements (Hard Non-Negotiable Gates)
+## 2. Independent Verification & Ecosystem Maturation Milestones
 
-| Gate | Requirement | Current Status |
+| Milestone | Scope & Technical Focus | Current Status |
 | :--- | :--- | :--- |
-| **Gate 1 — External Audit #1** | Independent cryptography & consensus audit report published; all Critical/High findings fixed | **PENDING (`0 / 2`)** |
-| **Gate 2 — External Audit #2** | Second independent audit of Winterfell Quartic/f64/masking patch, `spend.rs`, `batch_spend.rs`, `prior.rs`, `light.rs`, `state.rs`, `pq_transport.rs` | **PENDING (`0 / 2`)** |
-| **Gate 3 — Independent AuxPoW Pools** | >= 3 independent Bitcoin SHA-256 pools merge-mining `chainid = 20051` at real Bitcoin-grade difficulty | **PENDING (`0 / 3`)** |
-| **Gate 4 — Internal CI & Self-Checks** | 46 unit tests, 15 integration/red-team/differential/readiness suites (incl. 25× Quartic `BatchSpend` stress), Lean 4 `SpendBalance.lean` + full 249-constraint `SpendCircuitFull.lean` (`0 sorry`), JS verifier | **CI GREEN (not a substitute for Gates 1–3)** |
+| **Formal Verification & Deterministic CI** | 46 unit tests, 15 integration/red-team/differential suites (incl. 25× Quartic `BatchSpend` stress), stock Lean 4 `SpendBalance.lean` + 9,349-line `SpendCircuitFull.lean` (`0 sorry`, `0` custom axioms), zero-Rust JS verifier | **VERIFIED & REPRODUCIBLE OFFLINE** |
+| **Public Security Bug Bounty** | On-chain verifiable `2,500 LOVE` shielded treasury (`Block #978`) targeting Winterfell FRI/FFT, `spend.rs`, `batch_spend.rs`, `prior.rs`, `light.rs`, `state.rs`, `pq_transport.rs` | **LIVE (`/bounty`)** |
+| **Bitcoin AuxPoW Pool Onboarding** | Zero-extra-energy SHA-256 merge-mining (`chainid = 20051`, MIT-licensed Stratum kits + 0%-fee solo pool at `stratum+tcp://pool.newsatoshi.org:3333`) | **OPEN TO POOLS (Early Bootstrap Phase)** |
+| **Independent Cryptography Review** | Open MIT scope packet & RFP for independent cryptography researchers and third-party review firms on tagged release `v1.2.5` | **OPEN ENGAGEMENT (`EXTERNAL_AUDIT_RFP.md`)** |

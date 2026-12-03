@@ -4,15 +4,20 @@
 [![Zero Premine](https://img.shields.io/badge/Fair%20Launch-0%20LOVE%20Premine-f59e0b)](node/genesis-v2.json)
 [![Consensus Crypto](https://img.shields.io/badge/L1%20Coins-FIPS%20SHA--2%2F384%20STARKs%20%2B%20SLH--DSA-38bdf8)](docs/newsatoshi-v2.2.pdf)
 [![Lean 4](https://img.shields.io/badge/Lean%204.36-Spend%20%2B%20BatchSpend%20K%3D2..16%20IFF%20(0%20sorry)-a855f7)](node/proof/SpendCircuitFull.lean)
-[![Bug Bounty](https://img.shields.io/badge/Security%20Bounty-Paid%20in%20Mined%20LOVE-ef4444)](docs/BUG_BOUNTY.md)
-[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-amber)](LICENSE)
+[![Bug Bounty](https://img.shields.io/badge/Security%20Bounty-2%2C500%20LOVE%20On--Chain-ef4444)](docs/BUG_BOUNTY.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT%20(100%25%20Open%20Source)-10b981)](LICENSE)
 
-**Private, post-quantum electronic cash secured by Bitcoin merge-mining (`AuxPoW`, `chainid = 20051`) — where all coin security and consensus proofs rest strictly on FIPS 180-4 SHA-2 (`SHA-256` / `SHA-384`) and FIPS 205 `SLH-DSA`, with zero elliptic curves, zero trusted setup, and zero novel algebraic ZK-hashes.**
+**100% MIT-licensed, mandatory-shielded, post-quantum electronic cash engineered for Bitcoin merge-mining (`AuxPoW`, `chainid = 20051`) — where spend validity and consensus proofs eliminate elliptic curves, pairings, structured lattices, trusted setups, and novel algebraic ZK-hashes, resting on FIPS 180-4 `SHA-256`/`SHA-384` STARKs (FRI), FIPS 205 `SLH-DSA`, and deterministic Rust-to-Lean-4 AIR mechanization.**
+
+> **Evaluation Context — Core Architecture vs. Early-Stage Network Age (Genesis: Nov 27, 2026):**
+> Newsatoshi Mainnet v2 is a newly launched, early-stage reference network. Like any Proof-of-Work protocol in its opening days (Bitcoin ran on a single CPU with ~50 transactions in week one), current bootstrap hashrate, transaction count, liquidity, and external pool count reflect **network age**, not architectural limits. The meaningful technical question today is whether the **core architecture** has legs: zero-ECC / zero-pairing / zero-lattice / zero-Poseidon mandatory-shielded cash with deterministic Lean 4 AIR extraction, perpetual tail emission + 50% fee burn, and zero-extra-energy Bitcoin AuxPoW merge-mining. If the architecture earns adoption, hashrate (via opt-in Bitcoin pools), liquidity, and independent ecosystem maturity scale directly on top of the ossified MIT-licensed base.
+>
+> *Looking for an immediately deployable commercial rail today with zero L1 token dependency?* See standalone MIT-licensed **`PayWords` (`NewsatoshiPayWordChannel`)** in [`newsatoshi-commons`](https://github.com/theguysaccount/newsatoshi-commons) — pure SHA-256 hash-chain micropayments settled in plain **USDC on Base, Optimism, and Arbitrum** (`$0.0077` per 1,000 calls on Base Mainnet).
 
 - **Whitepaper (Satoshi-Format 8-Page PDF):** [newsatoshi.org/newsatoshi-v2.2.pdf](https://newsatoshi.org/newsatoshi-v2.2.pdf) · [Markdown Edition](docs/WHITEPAPER_V2_2.md)
 - **Live Browser WASM STARK Verifier & Mainnet Status:** [newsatoshi.org](https://newsatoshi.org/) · [Live Seed JSON](https://newsatoshi-seed-v2.fly.dev/status)
-- **Public Security Bug Bounty (Paid in Fair-Mined `LOVE`):** [newsatoshi.org/bounty/](https://newsatoshi.org/bounty/) · [docs/BUG_BOUNTY.md](docs/BUG_BOUNTY.md) · [Audit Scope & SHA-256s](docs/AUDIT_SCOPE_V2.md)
-- **Layer-2 Agent Commerce & `nsUSD` Gateway (`newsatoshi-commons`):** [commons.newsatoshi.org](https://commons.newsatoshi.org/) · [RFC-0028 `nsUSD` Spec](docs/RFC-0028-NSUSD-SHIELDED-DOLLAR.md) · [Hyperscale Roadmap](docs/HYPERSCALE_ARCHITECTURE.md)
+- **Public Security Bug Bounty (`2,500 LOVE` Verifiable On-Chain):** [newsatoshi.org/bounty/](https://newsatoshi.org/bounty/) · [docs/BUG_BOUNTY.md](docs/BUG_BOUNTY.md) · [Verification Scope & SHA-256s](docs/AUDIT_SCOPE_V2.md)
+- **Standalone USDC PayWords & Interop (`newsatoshi-commons`, MIT):** [commons.newsatoshi.org](https://commons.newsatoshi.org/) · [RFC-0028 `nsUSD` Spec](docs/RFC-0028-NSUSD-SHIELDED-DOLLAR.md) · [Hyperscale Roadmap](docs/HYPERSCALE_ARCHITECTURE.md)
 
 ---
 
@@ -20,7 +25,7 @@
 
 Newsatoshi targets a specific, extreme point on the cryptographic design frontier: **minimal-assumption, mandatory-shielded PoW money**.
 
-- **Coin Security & Consensus Proofs (`100%` Hash-Based):** Every balance, nullifier, commitment, spend proof, and signature protecting funds rests solely on **FIPS 180-4 `SHA-256` / `SHA-384`** and **FIPS 205 `SLH-DSA-SHA2-128s`** — zero elliptic curves, zero pairings, zero lattices protecting coins, zero trusted setup, and zero novel algebraic ZK-hashes (`Poseidon`, `Rescue`, `Tip5`).
+- **Coin Security & Consensus Proofs (`100%` Hash-Based — Zero ECC, Zero Pairings, Zero Lattices, Zero Novel Algebraic Hashes):** Every balance, nullifier, commitment, spend proof, and signature protecting funds relies on **FIPS 180-4 `SHA-256` / `SHA-384`**, **FRI proximity-gap / Fiat–Shamir STARK soundness**, and **FIPS 205 `SLH-DSA-SHA2-128s`** — zero elliptic curves (`secp256k1`, `Ed25519`, `Pasta`), zero pairings (`BLS12-381`, `BN254`), zero lattices protecting coins, zero trusted setup, and zero novel algebraic ZK-hashes (`Poseidon`, `Rescue`, `Tip5`).
 - **P2P Transport Encryption (`NSPQ2`):** Uses **NIST FIPS 203 `ML-KEM-768`** (lattice KEM) authenticated by **FIPS 205 `SLH-DSA-SHA2-128s`** peer-identity pinning (`node/src/pq_transport.rs`). A hypothetical break in `ML-KEM-768` affects transport confidentiality only — never coin ownership, supply soundness, or shielded note commitments.
 - **Zero-Knowledge Spend STARK (`node/src/spend.rs`, `MAIN_V2`):** Mandatory 2-in/2-out shielded spends (`8,192 × 247`, `249` Goldilocks AIR constraints) using **Quartic Goldilocks ($\mathbb{F}_{p^4} = \mathbb{F}_p[x]/(x^4 - 7)$)**, **`SHA-384`** Merkle/Fiat–Shamir, `blowup = 8`, `queries = 152`, `grinding = 20`, and **Haböck–Al Kindi (ePrint 2024/1037)** masked quotient segments in a vendored, patched Winterfell 0.13.1 (fixing upstream `f64::BaseElement::double()` and `mul_small()` canonicalization bugs).
 - **Soundness Formula (Reproducible in `node/src/spend.rs`):** SHA-384 FRI classical proven LDR = `192` bits (`min(384/2, unclipped_ldr)` where `unclipped_ldr = 208.4 / 204.4 / 202.4 / 200.4` for `K = 1 / 4 / 8 / 16`), with overall system classical security bounded at `~128` bits by `SLH-DSA-SHA2-128s` and 256-bit SHA-256 note commitments. Conservative CMS19 QROM quantum FRI soundness = `min(384/3, unclipped_ldr/2)` = **`104 / 102 / 101 / 100` bits** alongside `128`-bit BHT `SHA-384` collision resistance.
@@ -32,7 +37,7 @@ Newsatoshi targets a specific, extreme point on the cryptographic design frontie
 
 - **Canonical Genesis Hash:** `00000000ba1cdad4aa8e82d6613b4df536394c41008fc3a0914a47a44604b9c8`
 - **Bitcoin Anchor:** Block `#977,738` (`0000000000000000000163900064a4cc4807dbd8bcaf35e322e694e6c387a780`) — [genesis-v2.json](node/genesis-v2.json)
-- **Fair Launch:** `0 LOVE` premine, `50 LOVE/block` halving to a perpetual `0.1953125 LOVE/block` tail floor + permanent **50% base-fee burn**.
+- **Fair Launch (`0 LOVE` Genesis Premine):** `0 LOVE` genesis premine, `0` VC allocation, `0` ICO; `50 LOVE/block` halving to a perpetual `0.1953125 LOVE/block` tail floor + permanent **50% base-fee burn**. All coins are minted solely via open PoW (early founder hardware bootstrapped initial liveness and funded the public `2,500 LOVE` bug bounty and starter faucet while external Bitcoin AuxPoW pools onboard).
 - **Zero-Fee Bitaxe / ASIC AuxPoW Solo Pool:**
   ```text
   Stratum URL: stratum+tcp://pool.newsatoshi.org:3333

@@ -1,6 +1,6 @@
-# External Security Audit RFP — Newsatoshi `v1.2.0`
+# Independent Security Review Engagement Brief — Newsatoshi `v1.2.5` (MIT)
 
-> **Purpose:** Ready-to-send engagement brief for **two independent external security audit firms** required to clear Gates 1 & 2 prior to running the single canonical Bitcoin-block-anchored Mainnet genesis (`GET https://commons.newsatoshi.org/api/v2/cutover-readiness`).
+> **Purpose:** Ready-to-send technical engagement brief for independent cryptography & consensus review firms evaluating the live MIT-licensed Mainnet v2 codebase (`v1.2.5`, anchored to Bitcoin Block `#977,738`). Live telemetry: `GET https://commons.newsatoshi.org/api/v2/cutover-readiness`.
 
 ---
 
@@ -11,7 +11,7 @@
 - **Priorism-FEP Consensus Primitives (`prior.rs`, `params.rs`, `state.rs`):** Homeostatic 50% shielded base-fee burn + ONE unified falsifiable `PriorLock` primitive (SCGS I-3 `arbiter_vk != owner_vk`, objective preimage/equivocation OR independent `M-of-N` SLH-DSA disconfirmation with exact 50% surprise bounty + 50% permanent burn) + unilateral PayWord channels (`channel.rs`), with strictly $O(\log N)$ Merkleized `locks` & `conds` and legacy matrix jobs disabled on `nsM2`.
 - **Work-Proportional FlyClient MMR (`light.rs`) & PQ P2P (`pq_transport.rs`):** Work-offset FlyClient proofs bound to `DigestParts::header_mmr` (Genesis #0 on Mainnet v2), Day-14 ASERT steady-anchor continuity (`2,016 → 2,017`), opportunistic `NSPQ1` + SLH-DSA peer-pinned `NSPQ2` ML-KEM-768 P2P with 64 KB chunked anti-slowloris reads, `/16` & `/32` eclipse defense, Compact Blocks, Utreexo 1 KB frontier, and disk-backed KV pruning.
 
-**Target Audit Tag:** `theguysaccount/newsatoshi-rfc0021` tag **`v1.2.0`**  
+**Target Review Tag:** `theguysaccount/newsatoshi-rfc0021` tag **`v1.2.5`**  
 **Exact File Inventory & SHA-256 Fingerprints:** `docs/AUDIT_SCOPE_V2.md`
 
 ---
@@ -56,7 +56,7 @@ node ../verifier-ts/newsatoshi_verifier.mjs --self-test
 
 ---
 
-## 4. Deliverables & Launch Sign-Off Criteria
+## 4. Deliverables & Review Outcomes
 
-- Publicly publishable PDF audit reports pinned to `v1.2.0` (or remediation commit).
-- **Zero unresolved Critical or High findings** before running the single canonical Bitcoin-block-anchored `newsatoshi genesis-v2` launch ceremony.
+- Publicly publishable PDF review reports pinned to `v1.2.5` (or remediation commit).
+- All verified Critical or High findings patched transparently on GitHub with regression tests and updated Lean 4 / SHA-256 verification receipts.

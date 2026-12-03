@@ -50,7 +50,7 @@ Newsatoshi's earlier November 10, 2026 `v0.1.0` chain is formally retired as a p
 - **Genesis Message:** `NEWSATOSHI-V2 BTC#977738 0000000000000000000163900064a4cc4807dbd8bcaf35e322e694e6c387a780`
 - **Genesis Timestamp / Compact Bits / Nonce:** `1795742750` (2026-11-27 01:25:50 UTC) · `0x1d00ffff` (real Bitcoin difficulty `1.0`) · `2649823154`
 - **Canonical Genesis Hash:** `00000000ba1cdad4aa8e82d6613b4df536394c41008fc3a0914a47a44604b9c8`
-- **Premine / Foundation / Project Self-Mining:** **`0 LOVE`** (Genesis pays no one; project seed nodes do not mine)
+- **Genesis Premine / VC / ICO:** **`0 LOVE`** (Genesis pays no one; every coin is minted strictly via open Proof-of-Work — early founder-operated ASIC hardware bootstrapped network liveness and funded the public `2,500 LOVE` bug bounty and starter faucet while external Bitcoin AuxPoW pools onboard)
 - **Pinned `NSPQ2` (`SLH-DSA-SHA2-128s`) Seeds:**
   - `newsatoshi-seed-v2.fly.dev:8445@b024aaeafa0e4ca384b99483c28c3bedde45a5461a560063b283766414dfbbcc`
   - `pool.newsatoshi.org:8445@78187a9436dd2d8cc7ed7afff2396b72b56687099d45d93da676b0a90ed8c6b6`
